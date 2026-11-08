@@ -127,3 +127,132 @@ The backend foundation includes:
 - 404 Not Found handling
 
 Feature development will begin after the backend foundation has been reviewed and merged into `main`.
+
+## Cloudinary Media Management
+
+The Social Commerce backend uses Cloudinary for storing and managing images and videos.
+
+### Supported Media Formats
+
+| Media Type | Supported Formats | Maximum Size |
+|---|---|---|
+| Images | JPEG, PNG, WebP | 5 MiB |
+| Videos | MP4, MOV, WebM | 20 MiB |
+
+### Environment Variables
+
+The following variables must be configured in the local `.env` file:
+
+```env
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
+
+Actual credentials must never be committed to GitHub.
+
+### Cloudinary Files
+
+**`config/cloudinary.js`**
+
+Contains the shared Cloudinary SDK configuration.
+
+**`middlewares/upload.middleware.js`**
+
+Contains reusable Multer middleware for receiving images and videos.
+
+**`utils/cloudinary.util.js`**
+
+Contains reusable functions for uploading and deleting media files.
+
+### Uploading Files
+
+Import the upload utility:
+
+```javascript
+import { uploadToCloudinary } from "../utils/cloudinary.util.js";
+```
+
+Upload an image:
+
+```javascript
+const result = await uploadToCloudinary(req.file, "image");
+```
+
+Upload a video:
+
+```javascript
+const result = await uploadToCloudinary(req.file, "video");
+```
+
+The upload function returns:
+
+- `url` — The secure Cloudinary URL.
+- `publicId` — The identifier used to manage the uploaded file.
+- `resourceType` — The uploaded media type.
+
+These values can be saved in MongoDB according to the relevant model.
+
+### Deleting Files
+
+Import the deletion utility:
+
+```javascript
+import { deleteFromCloudinary } from "../utils/cloudinary.util.js";
+```
+
+Delete an image:
+
+```javascript
+await deleteFromCloudinary(publicId, "image");
+```
+
+Delete a video:
+
+```javascript
+await deleteFromCloudinary(publicId, "video");
+```
+
+### Upload Middleware
+
+For an endpoint accepting one image:
+
+```javascript
+uploadImage.single("image")
+```
+
+For an endpoint accepting one video:
+
+```javascript
+uploadVideo.single("video")
+```
+
+The relevant middleware must be imported into the route before use.
+
+All upload and deletion endpoints must implement appropriate authentication and authorization.
+
+### Testing
+
+A local test script is available at:
+
+```text
+scripts/test-cloudinary.js
+```
+
+Example:
+
+```cmd
+node scripts/test-cloudinary.js "C:\path\to\sample.jpg"
+```
+
+The script uploads the supplied file to Cloudinary and then attempts to delete it.
+
+Image and video uploads and deletions have been tested successfully using this script.
+
+HTTP upload middleware integration remains to be tested when the corresponding API endpoints are implemented.
+
+### Developer Responsibilities
+
+Developers should reuse the shared Cloudinary configuration and utilities rather than implementing separate Cloudinary connections.
+
+Media operations should follow the project's model requirements and security conventions.
