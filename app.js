@@ -6,6 +6,7 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
+import siteSettingRoutes from "./routes/siteSetting.route.js";
 
 const app = express();
 
@@ -51,5 +52,7 @@ app.use(notFound);
 
 // Centralized error handler
 app.use(errorHandler);
+
+app.use("/api/site-settings", siteSettingRoutes);
 
 export default app;
