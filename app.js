@@ -6,6 +6,7 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
+import cmsPageRoutes from "./routes/cmsPage.route.js";
 
 const app = express();
 
@@ -45,6 +46,9 @@ app.get("/api/health", (req, res) => {
     message: "Social Commerce API is running",
   });
 });
+
+app.use("/api/cms-pages", cmsPageRoutes);
+
 
 // Handle routes that do not exist
 app.use(notFound);
