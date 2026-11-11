@@ -47,6 +47,6 @@ export const uploadVideo = multer({
   fileFilter: fileFilter(videoTypes),
   limits: {
     fileSize: 20 * 1024 * 1024,
-    files: 1,
+    files: 2,
   },
 });
