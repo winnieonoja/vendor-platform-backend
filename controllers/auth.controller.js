@@ -1,8 +1,9 @@
-import User from "../models/user.js";
-import Auth from "../models/auth.js";
-import Vendor from "../models/vendor.js";
+import User from "../models/user.model.js";
+import Auth from "../models/auth.model.js";
+import Vendor from "../models/vendor.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { sendSuccess, sendError } from "../utils/response.util.js";
 
 // Generate JWT token
 const generateToken = (auth) => {
@@ -19,9 +20,11 @@ const generateToken = (auth) => {
 
 // REGISTER USER
 export const register = async (req, res) => {
-  const session = await User.startSession();
+  let session;
 
   try {
+    session = await User.startSession();
+
     const {
       firstName,
       lastName,
@@ -30,51 +33,32 @@ export const register = async (req, res) => {
       password,
     } = req.body;
 
-    // Check required fields
     if (!firstName || !lastName || !phoneNumber || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
+      return sendError(res, 400, "All fields are required");
     }
 
     if (password.length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 8 characters",
-      });
+      return sendError(res, 400, "Password must be at least 8 characters");
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Check if email already exists
     const existingAuth = await Auth.findOne({
       email: normalizedEmail,
     });
 
     if (existingAuth) {
-      return res.status(409).json({
-        success: false,
-        message: "Email already exists",
-      });
+      return sendError(res, 409, "Email already exists");
     }
 
-    // Hash password
     const passwordHash = await bcrypt.hash(password, 12);
 
     let user;
     let auth;
 
-    // Save User and Auth together
     await session.withTransaction(async () => {
       [user] = await User.create(
-        [
-          {
-            firstName,
-            lastName,
-            phoneNumber,
-          },
-        ],
+        [{ firstName, lastName, phoneNumber }],
         { session }
       );
 
@@ -92,35 +76,32 @@ export const register = async (req, res) => {
 
     const token = generateToken(auth);
 
-    return res.status(201).json({
-      success: true,
-      message: "Registration successful",
+    return sendSuccess(res, 201, "Registration successful", {
       token,
       user,
     });
 
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "Email or phone number already exists",
-      });
+      return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendError(res, 500, error.message);
 
   } finally {
-    await session.endSession();
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
-//REGISTER VENDOR
+// REGISTER VENDOR
 export const registerVendor = async (req, res) => {
-  const session = await User.startSession();
+  let session;
+
   try {
+    session = await User.startSession();
+
     const {
       firstName,
       lastName,
@@ -134,7 +115,6 @@ export const registerVendor = async (req, res) => {
       businessAddress,
     } = req.body;
 
-    // Validate required fields
     if (
       !firstName ||
       !lastName ||
@@ -145,31 +125,21 @@ export const registerVendor = async (req, res) => {
       !businessPhone ||
       !businessAddress
     ) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide all required fields",
-      });
+      return sendError(res, 400, "Please provide all required fields");
     }
 
     if (password.length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 8 characters",
-      });
+      return sendError(res, 400, "Password must be at least 8 characters");
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Check if email already exists
     const existingAuth = await Auth.findOne({
       email: normalizedEmail,
     });
 
     if (existingAuth) {
-      return res.status(409).json({
-        success: false,
-        message: "Email already exists",
-      });
+      return sendError(res, 409, "Email already exists");
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
@@ -178,44 +148,40 @@ export const registerVendor = async (req, res) => {
     let auth;
     let vendor;
 
-    // Create all three records together
     await session.withTransaction(async () => {
       [user] = await User.create(
-        [{
-          firstName,
-          lastName,
-          phoneNumber,
-        }],
+        [{ firstName, lastName, phoneNumber }],
         { session }
       );
 
       [auth] = await Auth.create(
-        [{
-          user: user._id,
-          email: normalizedEmail,
-          passwordHash,
-          role: "vendor",
-        }],
+        [
+          {
+            user: user._id,
+            email: normalizedEmail,
+            passwordHash,
+            role: "vendor",
+          },
+        ],
         { session }
       );
 
       [vendor] = await Vendor.create(
-        [{
-          user: user._id,
-          businessName,
-          businessEmail: businessEmail?.trim().toLowerCase() || null,
-          businessPhone,
-          businessDescription,
-          businessAddress,
-          verificationStatus: "pending",
-        }],
+        [
+          {
+            user: user._id,
+            businessName,
+            businessEmail: businessEmail?.trim().toLowerCase() || null,
+            businessPhone,
+            businessDescription,
+            businessAddress,
+          },
+        ],
         { session }
       );
     });
 
-    return res.status(201).json({
-      success: true,
-      message: "Vendor registration successful. Awaiting verification.",
+    return sendSuccess(res, 201, "Vendor registration successful", {
       token: generateToken(auth),
       user,
       vendor,
@@ -223,19 +189,15 @@ export const registerVendor = async (req, res) => {
 
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "Email or phone number already exists",
-      });
+      return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendError(res, 500, error.message);
 
   } finally {
-    await session.endSession();
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
@@ -245,13 +207,9 @@ export const login = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required",
-      });
+      return sendError(res, 400, "Email and password are required");
     }
 
-    // Find authentication record
     const auth = await Auth.findOne({
       email: email.trim().toLowerCase(),
     })
@@ -259,45 +217,31 @@ export const login = async (req, res) => {
       .populate("user");
 
     if (!auth || !auth.user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
+      return sendError(res, 401, "Invalid email or password");
     }
 
     if (!auth.isActive) {
-      return res.status(403).json({
-        success: false,
-        message: "Your account is inactive",
-      });
+      return sendError(res, 403, "Your account is inactive");
     }
 
-    // Compare passwords
     const isMatch = await bcrypt.compare(
       password,
       auth.passwordHash
     );
 
     if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
+      return sendError(res, 401, "Invalid email or password");
     }
 
     const token = generateToken(auth);
 
-    return res.status(200).json({
-      success: true,
-      message: "Login successful",
+    return sendSuccess(res, 200, "Login successful", {
       token,
       user: auth.user,
+      role: auth.role,
     });
 
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendError(res, 500, error.message);
   }
 };

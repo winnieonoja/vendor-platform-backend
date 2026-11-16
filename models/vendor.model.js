@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const vendorSchema = new mongoose.Schema(
@@ -43,12 +44,6 @@ const vendorSchema = new mongoose.Schema(
     businessLogo: {
       type: String,
       default: "",
-    },
-
-    verificationStatus: {
-      type: String,
-      enum: ["pending", "approved", "rejected"],
-      default: "pending",
     },
 
     isActive: {
