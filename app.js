@@ -7,7 +7,8 @@ import swaggerSpec from "./config/swagger.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
-import { protect } from "./middlewares/auth.middleware.js";
+import userRoutes from "./routes/user.routes.js";
+// import { protect } from "./middlewares/auth.middleware.js";
 
 const app = express();
 
@@ -50,16 +51,7 @@ app.get("/api/health", (req, res) => {
 
 // Authentication routes
 app.use("/api/v1/auth", authRoutes);
-
-// Test protected authentication route
-app.get("/api/v1/auth/test", protect, (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Authentication successful",
-    user: req.user,
-    role: req.auth.role,
-  });
-});
+app.use("/api/v1/user", userRoutes);
 
 // Handle routes that do not exist
 app.use(notFound);

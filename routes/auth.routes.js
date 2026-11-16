@@ -1,6 +1,7 @@
 import express from "express";
 
-import { register,registerVendor,login} from "../controllers/auth.controller.js";
+import { register,registerVendor,login, changePassword} from "../controllers/auth.controller.js";
+import { protect } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
@@ -12,5 +13,8 @@ router.post("/register-vendor", registerVendor);
 
 // Customer and vendor login
 router.post("/login", login);
+
+router.patch("/change-password", protect, changePassword);
+
 
 export default router;

@@ -245,3 +245,71 @@ export const login = async (req, res) => {
     return sendError(res, 500, error.message);
   }
 };
+
+
+
+// CHANGE PASSWORD
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    // Check required fields
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return sendError(res, 400, "All password fields are required");
+    }
+
+    // Check new password length
+    if (newPassword.length < 8) {
+      return sendError(
+        res,
+        400,
+        "New password must be at least 8 characters"
+      );
+    }
+
+    // Check password confirmation
+    if (newPassword !== confirmPassword) {
+      return sendError(res, 400, "New passwords do not match");
+    }
+
+    // Get authenticated account and password hash
+    const auth = await Auth.findById(req.auth._id).select("+passwordHash");
+
+    if (!auth) {
+      return sendError(res, 404, "Authentication account not found");
+    }
+
+    // Verify current password
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      auth.passwordHash
+    );
+
+    if (!isMatch) {
+      return sendError(res, 401, "Current password is incorrect");
+    }
+
+    // Prevent reusing the current password
+    if (await bcrypt.compare(newPassword, auth.passwordHash)) {
+      return sendError(
+        res,
+        400,
+        "New password must be different from current password"
+      );
+    }
+
+    // Hash new password
+    auth.passwordHash = await bcrypt.hash(newPassword, 12);
+
+    await auth.save();
+
+    return sendSuccess(
+      res,
+      200,
+      "Password changed successfully"
+    );
+
+  } catch (error) {
+    return sendError(res, 500, error.message);
+  }
+};
