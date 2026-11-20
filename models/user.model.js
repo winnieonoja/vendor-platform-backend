@@ -31,6 +31,12 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+
+    acceptedTerms: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
   },
   {
     timestamps: true,

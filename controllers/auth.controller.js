@@ -31,10 +31,20 @@ export const register = async (req, res) => {
       phoneNumber,
       email,
       password,
+      acceptedTerms,
     } = req.body;
 
     if (!firstName || !lastName || !phoneNumber || !email || !password) {
       return sendError(res, 400, "All fields are required");
+    }
+
+    // Check if user accepted Terms and Conditions
+    if (acceptedTerms !== true) {
+      return sendError(
+        res,
+        400,
+        "You must accept the Terms and Conditions"
+      );
     }
 
     if (password.length < 8) {
@@ -58,7 +68,14 @@ export const register = async (req, res) => {
 
     await session.withTransaction(async () => {
       [user] = await User.create(
-        [{ firstName, lastName, phoneNumber }],
+        [
+          {
+            firstName,
+            lastName,
+            phoneNumber,
+            acceptedTerms,
+          },
+        ],
         { session }
       );
 
@@ -88,11 +105,7 @@ export const register = async (req, res) => {
       return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return sendError(
-      res,
-      500,
-      "Failed to register user",
-    );
+    return sendError(res, 500, "Failed to register user");
 
   } finally {
     if (session) {
@@ -119,8 +132,10 @@ export const registerVendor = async (req, res) => {
       businessPhone,
       businessDescription,
       businessAddress,
+      acceptedTerms,
     } = req.body;
 
+    // Check required fields
     if (
       !firstName ||
       !lastName ||
@@ -134,6 +149,16 @@ export const registerVendor = async (req, res) => {
       return sendError(res, 400, "Please provide all required fields");
     }
 
+    // Check Terms and Conditions acceptance
+    if (acceptedTerms !== true) {
+      return sendError(
+        res,
+        400,
+        "You must accept the Terms and Conditions to register as a vendor"
+      );
+    }
+
+    // Check password length
     if (password.length < 8) {
       return sendError(res, 400, "Password must be at least 8 characters");
     }
@@ -181,6 +206,7 @@ export const registerVendor = async (req, res) => {
             businessPhone,
             businessDescription,
             businessAddress,
+            acceptedTerms,
           },
         ],
         { session }
@@ -203,7 +229,7 @@ export const registerVendor = async (req, res) => {
     return sendError(
       res,
       500,
-      "Failed to register vendor",
+      "Failed to register vendor"
     );
 
   } finally {
@@ -212,6 +238,7 @@ export const registerVendor = async (req, res) => {
     }
   }
 };
+
 
 // LOGIN USER/VENDOR
 export const login = async (req, res) => {

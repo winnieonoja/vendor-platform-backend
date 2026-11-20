@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import Auth from "../models/auth.model.js";
+import { sendError } from "../utils/response.util.js";
 
 export const protect = async (req, res, next) => {
   try {
@@ -7,10 +8,11 @@ export const protect = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Access denied. Please log in.",
-      });
+      return sendError(
+        res,
+        401,
+        "Access denied. Please log in."
+      );
     }
 
     const token = authHeader.split(" ")[1];
@@ -23,30 +25,35 @@ export const protect = async (req, res, next) => {
       .populate("user");
 
     if (!auth || !auth.user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid authentication account.",
-      });
+      return sendError(
+        res,
+        401,
+        "Invalid authentication account."
+      );
     }
 
     if (!auth.isActive) {
-      return res.status(403).json({
-        success: false,
-        message: "Your account is inactive.",
-      });
+      return sendError(
+        res,
+        403,
+        "Your account is inactive."
+      );
     }
 
     // Attach authenticated user information
-  req.auth = auth;
-  req.user = auth.user;
-  req.userRole = auth.role;
+    req.auth = auth;
+    req.user = auth.user;
+    req.userRole = auth.role;
 
     next();
 
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired token.",
-    });
+    console.error("Authentication middleware error:", error);
+
+    return sendError(
+      res,
+      401,
+      "Invalid or expired token."
+    );
   }
 };

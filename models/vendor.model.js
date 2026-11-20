@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const vendorSchema = new mongoose.Schema(
@@ -43,6 +44,12 @@ const vendorSchema = new mongoose.Schema(
     businessLogo: {
       type: String,
       default: "",
+    },
+
+    acceptedTerms: {
+      type: Boolean,
+      required: true,
+      default: false,
     },
 
     isActive: {
