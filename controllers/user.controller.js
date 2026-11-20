@@ -18,7 +18,14 @@ export const getMyProfile = async (req, res) => {
     );
 
   } catch (error) {
-    return sendError(res, 500, error.message);
+    console.error("Get user profile error: ", error);
+
+    return sendError(
+      res,
+      500,
+      "Failed to retrieve user profile",
+      error.message
+    );
   }
 };
 
@@ -70,10 +77,17 @@ export const updateMyProfile = async (req, res) => {
     );
 
   } catch (error) {
+    console.error("Update user profile error: ", error);
+
     if (error.code === 11000) {
       return sendError(res, 409, "Phone number already exists");
     }
 
-    return sendError(res, 500, error.message);
+    return sendError(
+      res,
+      500,
+      "Failed to update user profile",
+      error.message
+    );
   }
 };

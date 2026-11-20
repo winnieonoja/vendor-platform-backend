@@ -1,3 +1,4 @@
+
 import User from "../models/user.model.js";
 import Auth from "../models/auth.model.js";
 import Vendor from "../models/vendor.model.js";
@@ -82,11 +83,18 @@ export const register = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Register user error: ", error);
+
     if (error.code === 11000) {
       return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return sendError(res, 500, error.message);
+    return sendError(
+      res,
+      500,
+      "Failed to register user",
+      error.message
+    );
 
   } finally {
     if (session) {
@@ -188,11 +196,18 @@ export const registerVendor = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Register vendor error: ", error);
+
     if (error.code === 11000) {
       return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return sendError(res, 500, error.message);
+    return sendError(
+      res,
+      500,
+      "Failed to register vendor",
+      error.message
+    );
 
   } finally {
     if (session) {
@@ -242,11 +257,16 @@ export const login = async (req, res) => {
     });
 
   } catch (error) {
-    return sendError(res, 500, error.message);
+    console.error("Login user error: ", error);
+
+    return sendError(
+      res,
+      500,
+      "Failed to login",
+      error.message
+    );
   }
 };
-
-
 
 // CHANGE PASSWORD
 export const changePassword = async (req, res) => {
@@ -310,6 +330,13 @@ export const changePassword = async (req, res) => {
     );
 
   } catch (error) {
-    return sendError(res, 500, error.message);
+    console.error("Change password error: ", error);
+
+    return sendError(
+      res,
+      500,
+      "Failed to change password",
+      error.message
+    );
   }
 };
