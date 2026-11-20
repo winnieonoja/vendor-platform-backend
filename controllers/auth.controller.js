@@ -205,7 +205,6 @@ export const registerVendor = async (req, res) => {
       res,
       500,
       "Failed to register vendor",
-      error.message
     );
 
   } finally {
