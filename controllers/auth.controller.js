@@ -93,7 +93,6 @@ export const register = async (req, res) => {
       res,
       500,
       "Failed to register user",
-      error.message
     );
 
   } finally {
@@ -263,7 +262,6 @@ export const login = async (req, res) => {
       res,
       500,
       "Failed to login",
-      error.message
     );
   }
 };
@@ -336,7 +334,6 @@ export const changePassword = async (req, res) => {
       res,
       500,
       "Failed to change password",
-      error.message
     );
   }
 };

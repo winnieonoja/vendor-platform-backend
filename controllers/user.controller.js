@@ -24,7 +24,6 @@ export const getMyProfile = async (req, res) => {
       res,
       500,
       "Failed to retrieve user profile",
-      error.message
     );
   }
 };
@@ -87,7 +86,6 @@ export const updateMyProfile = async (req, res) => {
       res,
       500,
       "Failed to update user profile",
-      error.message
     );
   }
 };
