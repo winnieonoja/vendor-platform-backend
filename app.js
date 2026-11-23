@@ -6,6 +6,9 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
+import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js";
+// import { protect } from "./middlewares/auth.middleware.js";
 
 const app = express();
 
@@ -25,7 +28,7 @@ app.use(cors());
 
 // Parse incoming JSON requests
 app.use(express.json());
-
+app.use(express.urlencoded({ extended: true }));
 /**
  * @openapi
  * /api/health:
@@ -45,6 +48,10 @@ app.get("/api/health", (req, res) => {
     message: "Social Commerce API is running",
   });
 });
+
+// Authentication routes
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/user", userRoutes);
 
 // Handle routes that do not exist
 app.use(notFound);
