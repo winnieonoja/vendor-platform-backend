@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   getMyVendorProfile,
+  getVendorShop,
   updateMyVendorProfile,
   uploadVendorLogo,
 } from "../controllers/vendor.controller.js";
@@ -36,5 +37,8 @@ router.put(
   uploadImage.single("logo"),
   uploadVendorLogo
 );
+
+// GET PUBLIC VENDOR SHOP
+router.get("/shop/:shopLink", getVendorShop);
 
 export default router;

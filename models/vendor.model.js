@@ -56,6 +56,13 @@ const vendorSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    shopLink: {
+     type: String,
+     unique: true,
+     sparse: true,
+     trim: true,
+    },
   },
   {
     timestamps: true,
