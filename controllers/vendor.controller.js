@@ -2,6 +2,31 @@ import Vendor from "../models/vendor.model.js";
 import { sendSuccess, sendError } from "../utils/response.util.js";
 import cloudinary from "../config/cloudinary.js";
 
+// GENERATE UNIQUE SHOP LINK
+const generateShopLink = async (businessName, vendorId) => {
+  const baseLink = businessName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "shop";
+
+  let shopLink = baseLink;
+  let count = 1;
+
+  while (
+    await Vendor.findOne({
+      shopLink,
+      _id: { $ne: vendorId },
+    })
+  ) {
+    count++;
+    shopLink = `${baseLink}-${count}`;
+  }
+
+  return shopLink;
+};
+
+
 // GET MY VENDOR PROFILE
 export const getMyVendorProfile = async (req, res) => {
   try {
@@ -19,7 +44,6 @@ export const getMyVendorProfile = async (req, res) => {
       "Vendor profile retrieved successfully",
       vendor
     );
-
   } catch (error) {
     console.error("Get vendor profile error: ", error);
     return sendError(res, 500, "Failed to retrieve vendor profile");
@@ -39,29 +63,23 @@ export const updateMyVendorProfile = async (req, res) => {
       businessLogo,
     } = req.body;
 
-    const updateFields = {};
+    const vendor = await Vendor.findOne({
+      user: req.user._id,
+    });
 
-    if (businessName !== undefined)
-      updateFields.businessName = businessName;
+    if (!vendor) {
+      return sendError(res, 404, "Vendor profile not found");
+    }
 
-    if (businessEmail !== undefined)
-      updateFields.businessEmail = businessEmail.trim()
-        ? businessEmail.trim().toLowerCase()
-        : null;
-
-    if (businessPhone !== undefined)
-      updateFields.businessPhone = businessPhone;
-
-    if (businessDescription !== undefined)
-      updateFields.businessDescription = businessDescription;
-
-    if (businessAddress !== undefined)
-      updateFields.businessAddress = businessAddress;
-
-    if (businessLogo !== undefined)
-      updateFields.businessLogo = businessLogo;
-
-    if (Object.keys(updateFields).length === 0) {
+    if (
+      businessName === undefined &&
+      businessEmail === undefined &&
+      businessPhone === undefined &&
+      businessDescription === undefined &&
+      businessAddress === undefined &&
+      businessLogo === undefined &&
+      vendor.shopLink
+    ) {
       return sendError(
         res,
         400,
@@ -69,18 +87,41 @@ export const updateMyVendorProfile = async (req, res) => {
       );
     }
 
-    const vendor = await Vendor.findOneAndUpdate(
-      { user: req.user._id },
-      { $set: updateFields },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    if (!vendor) {
-      return sendError(res, 404, "Vendor profile not found");
+    if (businessName !== undefined) {
+      vendor.businessName = businessName;
+      vendor.shopLink = await generateShopLink(
+        businessName,
+        vendor._id
+      );
     }
+
+    if (businessEmail !== undefined) {
+      vendor.businessEmail = businessEmail.trim()
+        ? businessEmail.trim().toLowerCase()
+        : null;
+    }
+
+    if (businessPhone !== undefined)
+      vendor.businessPhone = businessPhone;
+
+    if (businessDescription !== undefined)
+      vendor.businessDescription = businessDescription;
+
+    if (businessAddress !== undefined)
+      vendor.businessAddress = businessAddress;
+
+    if (businessLogo !== undefined)
+      vendor.businessLogo = businessLogo;
+
+    // Generate a shop link for existing vendors without one
+    if (!vendor.shopLink) {
+      vendor.shopLink = await generateShopLink(
+        vendor.businessName,
+        vendor._id
+      );
+    }
+
+    await vendor.save();
 
     return sendSuccess(
       res,
@@ -88,12 +129,17 @@ export const updateMyVendorProfile = async (req, res) => {
       "Vendor profile updated successfully",
       vendor
     );
-
   } catch (error) {
     console.error("Update vendor profile error: ", error);
+
+    if (error.code === 11000) {
+      return sendError(res, 409, "Shop link already exists");
+    }
+
     return sendError(res, 500, "Failed to update vendor profile");
   }
 };
+
 
 // UPLOAD VENDOR LOGO
 export const uploadVendorLogo = async (req, res) => {
@@ -135,9 +181,37 @@ export const uploadVendorLogo = async (req, res) => {
       "Vendor logo uploaded successfully",
       vendor
     );
-
   } catch (error) {
     console.error("Upload vendor logo error: ", error);
     return sendError(res, 500, "Failed to upload vendor logo");
+  }
+};
+
+
+// GET PUBLIC VENDOR SHOP
+export const getVendorShop = async (req, res) => {
+  try {
+    const { shopLink } = req.params;
+
+    const vendor = await Vendor.findOne({
+      shopLink,
+      isActive: true,
+    }).select(
+      "businessName shopLink businessDescription businessAddress businessLogo"
+    );
+
+    if (!vendor) {
+      return sendError(res, 404, "Shop not found");
+    }
+
+    return sendSuccess(
+      res,
+      200,
+      "Shop retrieved successfully",
+      vendor
+    );
+  } catch (error) {
+    console.error("Get vendor shop error: ", error);
+    return sendError(res, 500, "Failed to retrieve shop");
   }
 };
