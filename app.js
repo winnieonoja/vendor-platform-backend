@@ -9,6 +9,7 @@ import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
 import customerRoutes from "./routes/customer.routes.js";
 import vendorRoutes from "./routes/vendor.routes.js";
+import categoryRoutes from "./routes/category.routes.js";
 // import { protect } from "./middlewares/auth.middleware.js";
 
 const app = express();
@@ -54,6 +55,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/customer", customerRoutes);
 app.use("/api/v1/vendor", vendorRoutes);
+app.use("/api/v1/category", categoryRoutes)
 
 // Handle routes that do not exist
 app.use(notFound);
