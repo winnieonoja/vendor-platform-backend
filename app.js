@@ -7,7 +7,7 @@ import swaggerSpec from "./config/swagger.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
-import userRoutes from "./routes/user.routes.js";
+import customerRoutes from "./routes/customer.routes.js";
 import vendorRoutes from "./routes/vendor.routes.js";
 // import { protect } from "./middlewares/auth.middleware.js";
 
@@ -52,7 +52,7 @@ app.get("/api/health", (req, res) => {
 
 // Authentication routes
 app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/user", userRoutes);
+app.use("/api/v1/customer", customerRoutes);
 app.use("/api/v1/vendor", vendorRoutes);
 
 // Handle routes that do not exist

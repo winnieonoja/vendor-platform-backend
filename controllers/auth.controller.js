@@ -1,16 +1,17 @@
-import User from "../models/user.model.js";
+import Customer from "../models/customer.model.js";
 import Auth from "../models/auth.model.js";
 import Vendor from "../models/vendor.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { sendSuccess, sendError } from "../utils/response.util.js";
+import crypto from "node:crypto";
+import { sendEmail } from "../utils/email.util.js";
 
 // Generate JWT token
 const generateToken = (auth) => {
   return jwt.sign(
     {
       authId: auth._id,
-      userId: auth.user,
       role: auth.role,
     },
     process.env.JWT_SECRET,
@@ -18,12 +19,12 @@ const generateToken = (auth) => {
   );
 };
 
-// REGISTER USER
+// REGISTER CUSTOMER
 export const register = async (req, res) => {
   let session;
 
   try {
-    session = await User.startSession();
+    session = await Customer.startSession();
 
     const {
       firstName,
@@ -34,42 +35,42 @@ export const register = async (req, res) => {
       acceptedTerms,
     } = req.body;
 
-    if (!firstName || !lastName || !phoneNumber || !email || !password) {
-      return sendError(res, 400, "All fields are required");
-    }
 
-    // Check if user accepted Terms and Conditions
-    if (acceptedTerms !== true) {
-      return sendError(
-        res,
-        400,
-        "You must accept the Terms and Conditions"
-      );
-    }
-
-    if (password.length < 8) {
-      return sendError(res, 400, "Password must be at least 8 characters");
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const existingAuth = await Auth.findOne({
-      email: normalizedEmail,
-    });
+    const existingAuth = await Auth.findOne({ email });
 
     if (existingAuth) {
       return sendError(res, 409, "Email already exists");
     }
 
+    const existingCustomer = await Customer.findOne({ phoneNumber });
+    if (existingCustomer) {
+      return sendError(res, 409, "Phone number already exists");
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
 
-    let user;
+
+
     let auth;
+    let customer;
 
     await session.withTransaction(async () => {
-      [user] = await User.create(
+
+      [auth] = await Auth.create(
         [
           {
+            email,
+            passwordHash,
+            role: "customer"
+          },
+        ],
+        { session }
+      );
+
+      [customer] = await Customer.create(
+        [
+          {
+            auth: auth._id,
             firstName,
             lastName,
             phoneNumber,
@@ -79,33 +80,24 @@ export const register = async (req, res) => {
         { session }
       );
 
-      [auth] = await Auth.create(
-        [
-          {
-            user: user._id,
-            email: normalizedEmail,
-            passwordHash,
-          },
-        ],
-        { session }
-      );
     });
+
 
     const token = generateToken(auth);
 
     return sendSuccess(res, 201, "Registration successful", {
       token,
-      user,
+      customer,
     });
 
   } catch (error) {
-    console.error("Register user error: ", error);
+    console.error("Register customer error: ", error);
 
     if (error.code === 11000) {
       return sendError(res, 409, "Email or phone number already exists");
     }
 
-    return sendError(res, 500, "Failed to register user");
+    return sendError(res, 500, "Failed to register customer");
 
   } finally {
     if (session) {
@@ -119,7 +111,7 @@ export const registerVendor = async (req, res) => {
   let session;
 
   try {
-    session = await User.startSession();
+    session = await Vendor.startSession();
 
     const {
       firstName,
@@ -128,68 +120,35 @@ export const registerVendor = async (req, res) => {
       email,
       password,
       businessName,
-      businessEmail,
-      businessPhone,
-      businessDescription,
-      businessAddress,
       acceptedTerms,
     } = req.body;
 
-    // Check required fields
-    if (
-      !firstName ||
-      !lastName ||
-      !phoneNumber ||
-      !email ||
-      !password ||
-      !businessName ||
-      !businessPhone ||
-      !businessAddress
-    ) {
-      return sendError(res, 400, "Please provide all required fields");
-    }
-
-    // Check Terms and Conditions acceptance
-    if (acceptedTerms !== true) {
-      return sendError(
-        res,
-        400,
-        "You must accept the Terms and Conditions to register as a vendor"
-      );
-    }
-
-    // Check password length
-    if (password.length < 8) {
-      return sendError(res, 400, "Password must be at least 8 characters");
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
 
     const existingAuth = await Auth.findOne({
-      email: normalizedEmail,
+      email,
     });
 
     if (existingAuth) {
       return sendError(res, 409, "Email already exists");
     }
 
+    const existingVendor = await Vendor.findOne({ phoneNumber });
+    if (existingVendor) {
+      return sendError(res, 409, "Phone number already exists");
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
 
-    let user;
     let auth;
     let vendor;
 
     await session.withTransaction(async () => {
-      [user] = await User.create(
-        [{ firstName, lastName, phoneNumber }],
-        { session }
-      );
+
 
       [auth] = await Auth.create(
         [
           {
-            user: user._id,
-            email: normalizedEmail,
+            email,
             passwordHash,
             role: "vendor",
           },
@@ -200,24 +159,27 @@ export const registerVendor = async (req, res) => {
       [vendor] = await Vendor.create(
         [
           {
-            user: user._id,
+            auth: auth._id,
+            firstName,
+            lastName,
             businessName,
-            businessEmail: businessEmail?.trim().toLowerCase() || null,
-            businessPhone,
-            businessDescription,
-            businessAddress,
+            phoneNumber,
             acceptedTerms,
           },
         ],
         { session }
       );
+
     });
 
-    return sendSuccess(res, 201, "Vendor registration successful", {
-      token: generateToken(auth),
-      user,
+    const token = generateToken(auth);
+
+    return sendSuccess(res, 201, "Registration successful", {
+      token,
       vendor,
     });
+
+
 
   } catch (error) {
     console.error("Register vendor error: ", error);
@@ -240,27 +202,16 @@ export const registerVendor = async (req, res) => {
 };
 
 
-// LOGIN USER/VENDOR
+// LOGIN 
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return sendError(res, 400, "Email and password are required");
-    }
+    const auth = await Auth.findOne({ email })
+      .select("+passwordHash");
 
-    const auth = await Auth.findOne({
-      email: email.trim().toLowerCase(),
-    })
-      .select("+passwordHash")
-      .populate("user");
-
-    if (!auth || !auth.user) {
+    if (!auth) {
       return sendError(res, 401, "Invalid email or password");
-    }
-
-    if (!auth.isActive) {
-      return sendError(res, 403, "Your account is inactive");
     }
 
     const isMatch = await bcrypt.compare(
@@ -272,12 +223,30 @@ export const login = async (req, res) => {
       return sendError(res, 401, "Invalid email or password");
     }
 
+    if (!auth.isActive) {
+      return sendError(res, 403, "Your account is inactive");
+    }
+
+    let profile = null;
+    if (auth.role === "customer") {
+      profile = await Customer.findOne({ auth: auth._id });
+    } else if (auth.role === "vendor") {
+      profile = await Vendor.findOne({ auth: auth._id });
+    }
+
+    if (
+      (auth.role === "customer" || auth.role === "vendor") &&
+      !profile
+    ) {
+      return sendError(res, 403, "Profile not found");
+    }
+
     const token = generateToken(auth);
 
     return sendSuccess(res, 200, "Login successful", {
       token,
-      user: auth.user,
       role: auth.role,
+      profile
     });
 
   } catch (error) {
@@ -294,26 +263,8 @@ export const login = async (req, res) => {
 // CHANGE PASSWORD
 export const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword, confirmPassword } = req.body;
 
-    // Check required fields
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      return sendError(res, 400, "All password fields are required");
-    }
-
-    // Check new password length
-    if (newPassword.length < 8) {
-      return sendError(
-        res,
-        400,
-        "New password must be at least 8 characters"
-      );
-    }
-
-    // Check password confirmation
-    if (newPassword !== confirmPassword) {
-      return sendError(res, 400, "New passwords do not match");
-    }
+    const { currentPassword, newPassword } = req.body;
 
     // Get authenticated account and password hash
     const auth = await Auth.findById(req.auth._id).select("+passwordHash");
