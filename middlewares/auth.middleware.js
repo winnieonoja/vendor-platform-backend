@@ -1,6 +1,8 @@
 import jwt from "jsonwebtoken";
 import Auth from "../models/auth.model.js";
 import { sendError } from "../utils/response.util.js";
+import Customer from "../models/customer.model.js";
+import Vendor from "../models/vendor.model.js";
 
 export const protect = async (req, res, next) => {
   try {
@@ -22,9 +24,8 @@ export const protect = async (req, res, next) => {
 
     // Find authentication record
     const auth = await Auth.findById(decoded.authId)
-      .populate("user");
 
-    if (!auth || !auth.user) {
+    if (!auth) {
       return sendError(
         res,
         401,
@@ -40,9 +41,28 @@ export const protect = async (req, res, next) => {
       );
     }
 
+    let profile = null;
+    if (auth.role === "customer") {
+      profile = await Customer.findOne({ auth: auth._id });
+    } else if (auth.role === "vendor") {
+      profile = await Vendor.findOne({ auth: auth._id });
+    }
+
+    if (
+      (auth.role === "customer" || auth.role === "vendor") &&
+      !profile
+    ) {
+      return sendError(res, 403, "Profile not found");
+    }
+
+    if (auth.role === "customer") {
+      req.customer = profile;
+    } else if (auth.role === "vendor") {
+      req.vendor = profile;
+    }
+
     // Attach authenticated user information
     req.auth = auth;
-    req.user = auth.user;
     req.userRole = auth.role;
 
     next();

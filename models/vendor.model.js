@@ -3,13 +3,32 @@ import mongoose from "mongoose";
 
 const vendorSchema = new mongoose.Schema(
   {
-    user: {
+    auth: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Auth",
       required: true,
-      unique: true,
+      unique: true
     },
 
+    firstName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    lastName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    phoneNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+ 
     businessName: {
       type: String,
       required: true,
@@ -25,8 +44,8 @@ const vendorSchema = new mongoose.Schema(
 
     businessPhone: {
       type: String,
-      required: true,
       trim: true,
+      default: ""
     },
 
     businessDescription: {
@@ -37,24 +56,25 @@ const vendorSchema = new mongoose.Schema(
 
     businessAddress: {
       type: String,
-      required: true,
       trim: true,
+       default: "",
     },
 
     businessLogo: {
-      type: String,
-      default: "",
+      url:{
+        type: String,
+        default: ""
+      },
+      publicId: {
+        type: String,
+        default: ""
+      }
     },
 
     acceptedTerms: {
       type: Boolean,
       required: true,
       default: false,
-    },
-
-    isActive: {
-      type: Boolean,
-      default: true,
     },
 
     shopLink: {

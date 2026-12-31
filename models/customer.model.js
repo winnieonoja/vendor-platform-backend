@@ -1,7 +1,14 @@
 import mongoose from "mongoose";
 
-const userSchema = new mongoose.Schema(
+const customerSchema = new mongoose.Schema(
   {
+    auth: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Auth",
+      required: true,
+      unique: true
+    },
+
     firstName: {
       type: String,
       required: true,
@@ -22,8 +29,14 @@ const userSchema = new mongoose.Schema(
     },
 
     profilePicture: {
-      type: String,
-      default: "",
+      url: {
+        type: String,
+        default: "",
+      },
+      publicId: {
+        type: String,
+        default: "",
+      },
     },
 
     address: {
@@ -43,6 +56,6 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-const User = mongoose.model("User", userSchema);
+const Customer = mongoose.model("Customer", customerSchema);
 
-export default User;
+export default Customer;
